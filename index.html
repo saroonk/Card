@@ -14,63 +14,62 @@
 </head>
 <body>
 <div class="loader" id="loader" role="status" aria-label="Loading">
-  <div class="l-rain" id="lRain" aria-hidden="true"></div>
-  <div class="l-stack" aria-hidden="true">
-    <img src="img/card-hotel.svg" alt="" style="--i:0;--x:-9%;--y:6%;--r:-13deg">
-    <img src="img/card-school.svg" alt="" style="--i:1;--x:10%;--y:3%;--r:11deg">
-    <img src="img/card-gym.svg" alt="" style="--i:2;--x:-6%;--y:-1%;--r:-7deg">
-    <img src="img/card-shop.svg" alt="" style="--i:3;--x:5%;--y:-3%;--r:5deg">
-    <div class="l-top" style="--i:4;--x:0%;--y:0%;--r:-1deg"><img src="img/hero-front.svg" alt=""><span data-brand>Cardora</span></div>
-  </div>
-  <div class="l-info">
-    <p><span data-brand>Cardora</span> <b id="lCount">0%</b></p>
-    <div class="l-bar" aria-hidden="true"><i id="lBar"></i></div>
+  <div class="ld-rain" id="ldRain" aria-hidden="true"></div>
+  <div class="ld-mid" aria-hidden="true">
+    <div class="ld-card">
+      <div class="ld-wipe">
+        <div class="ld-print">
+          <img src="img/hero-front.svg" alt="">
+          <span class="ld-brand" data-brand>Cardora</span>
+          <span class="ld-chip"></span>
+          <span class="ld-name">Anjali Menon</span>
+        </div>
+      </div>
+      <div class="ld-run"><span></span></div>
+    </div>
+    <div class="ld-bar"><i></i></div>
   </div>
 </div>
 <noscript><style>.loader { display: none; }</style></noscript>
 <script>
-  // Cards rain down while the page loads. Leaves after at least 2.4s, 5s at most.
+  // Small cards fall behind while the card is written. Leaves after at least 2.3s, 5s at most.
   (function () {
-    var box = document.getElementById("loader"), rain = document.getElementById("lRain");
-    var count = document.getElementById("lCount"), bar = document.getElementById("lBar");
-    var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var art = ["card-office", "card-school", "card-hospital", "card-hotel", "card-gym", "card-shop", "card-event", "hero-dark", "hero-lime"];
-    var total = still ? 0 : innerWidth < 600 ? 14 : 26;
+    var box = document.getElementById("loader"), rain = document.getElementById("ldRain");
+    var art = ["card-office", "card-hotel", "card-school", "card-gym", "card-hospital", "card-shop", "card-event", "hero-dark", "hero-lime"];
+    var phone = innerWidth < 700;
+    var total = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : phone ? 16 : 34;
+    var columns = phone ? 5 : 11;
     for (var i = 0; i < total; i++) {
-      var img = new Image(), near = i % 3 === 0;
+      var drop = document.createElement("span"), img = new Image();
+      var near = Math.random() < 0.35, time = near ? 2.2 + Math.random() : 3 + Math.random() * 1.6;
       img.src = "img/" + art[i % art.length] + ".svg";
       img.alt = "";
-      // spread evenly across the width, with varied size, speed and start time
-      img.style.cssText = "left:" + ((i * 37) % 100) + "%;width:" + (innerWidth < 600 ? (near ? 96 : 60) : (near ? 140 : 84)) + "px;opacity:" + (near ? 0.9 : 0.4) +
-        ";animation-duration:" + (near ? 1.9 : 2.7) + "s;animation-delay:-" + ((i * 0.41) % 2.6).toFixed(2) + "s;--spin:" + (i % 2 ? 1 : -1) * (90 + (i * 53) % 200) + "deg";
-      rain.appendChild(img);
+      // one column each in turn, nudged randomly, so the rain is random without clumping
+      drop.style.cssText = "left:" + (((i % columns) + Math.random() * 0.7) * (100 / columns)).toFixed(1) + "%;width:" +
+        Math.round((near ? 96 : 60) * (phone ? 0.8 : 1) + Math.random() * 14) + "px;opacity:" + (near ? 0.95 : 0.45) +
+        ";animation-duration:" + time.toFixed(2) + "s;animation-delay:-" + (Math.random() * time).toFixed(2) + "s;--drift:" + Math.round(Math.random() * 90 - 45) + "px";
+      img.style.cssText = "animation-duration:" + (1.6 + Math.random() * 2).toFixed(2) + "s;animation-direction:" + (i % 2 ? "normal" : "reverse") +
+        ";--tip:" + Math.round(Math.random() * 60 - 30) + "deg";
+      drop.appendChild(img);
+      rain.appendChild(drop);
     }
 
-    var start = Date.now(), loaded = false, left = false;
-    var timer = setInterval(function () {
-      var time = (Date.now() - start) / 2400;
-      // holds at 90% until the page has really loaded
-      var value = Math.min(loaded ? 1 : 0.9, time);
-      count.textContent = Math.round(value * 100) + "%";
-      bar.style.transform = "scaleX(" + value + ")";
-      if ((loaded && time >= 1) || time > 2.1) leave();
-    }, 50);
-
+    var start = Date.now(), left = false;
     function leave() {
       if (left) return;
       left = true;
-      clearInterval(timer);
-      count.textContent = "100%";
-      bar.style.transform = "none";
-      box.classList.add("leaving");
       setTimeout(function () {
         box.classList.add("done");
-        window.pageReady = true;
-        dispatchEvent(new Event("page:ready"));
-        setTimeout(function () { rain.textContent = ""; }, 900);
-      }, still ? 0 : 450);
+        // let the fade get going before the hero starts moving
+        setTimeout(function () {
+          window.pageReady = true;
+          dispatchEvent(new Event("page:ready"));
+        }, 220);
+        setTimeout(function () { rain.textContent = ""; }, 700);
+      }, Math.max(0, 2300 - (Date.now() - start)));
     }
-    addEventListener("load", function () { loaded = true; });
+    addEventListener("load", leave);
+    setTimeout(leave, 5000);
   })();
 </script>
 <div class="reel" id="reel"><span class="reel-disc" aria-hidden="true"></span><div class="reel-pull"><span class="reel-cord" aria-hidden="true"></span><a class="reel-card" href="#contact" draggable="false" aria-label="Get a quote"><span class="r-head" data-brand>Cardora</span><img class="r-photo" src="img/portrait.svg" alt="" draggable="false"><span class="r-lines"></span><span class="r-bars"></span><span class="r-cta">Get a quote</span></a></div></div>

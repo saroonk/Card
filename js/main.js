@@ -179,12 +179,14 @@
   }
 
   /* ---------- hero ---------- */
-  const intro = gsap.timeline({ paused: !window.pageReady, defaults: { ease: "power4.out" } })
+  const intro = gsap.timeline({ paused: true, defaults: { ease: "power4.out" } })
     .from(".hero-title .line > span", { yPercent: 110, duration: 1.1, stagger: 0.12 })
     .from(".hero-fade", { y: 24, autoAlpha: 0, duration: 0.8, stagger: 0.1 }, "-=0.6")
-    .from(".fan-card .tilt", { y: 120, autoAlpha: 0, duration: 1.2, stagger: 0.12 }, 0.15);
+    .from(".fan-card .tilt", { y: innerWidth < 992 ? 36 : 90, scale: 0.96, duration: 1.3, ease: "power3.out", stagger: 0.14, force3D: true }, 0);
 
-  addEventListener("page:ready", () => intro.play(), { once: true });
+  const playIntro = () => Promise.all($$(".fan img").map((img) => img.decode().catch(() => {}))).then(() => requestAnimationFrame(() => intro.play()));
+  if (window.pageReady) playIntro();
+  else addEventListener("page:ready", playIntro, { once: true });
 
   // pointer tilt
   const tilt = (zone, card, max) => {

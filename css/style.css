@@ -546,27 +546,49 @@ section { padding-block: clamp(72px, 10vw, 140px); scroll-margin-top: 0; }
   .nav.compact.menu-open .nav-in { width: min(1280px, calc(100% - 96px)); padding-left: 0; }
 }
 
-/* ---------- page loader: cards rain down and stack up ---------- */
-.loader { position: fixed; inset: 0; z-index: 200; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 56px; background: radial-gradient(circle at 50% 45%, #443A3C, var(--char) 65%); color: var(--white); clip-path: inset(0 0 0 0); transition: clip-path .8s var(--ease), visibility 0s .8s; animation: loader-failsafe 0s 8s forwards; }
-.loader.done { clip-path: inset(0 0 100% 0); visibility: hidden; }
-.l-rain { position: absolute; inset: 0; pointer-events: none; }
-.l-rain img { position: absolute; top: -110px; height: auto; border-radius: 6px; animation: l-fall linear infinite; box-shadow: 0 14px 24px -12px rgba(0,0,0,.7); }
-.l-stack { position: relative; width: min(300px, 70vw); aspect-ratio: 86 / 54; }
-.l-stack > * { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 14px; box-shadow: 0 24px 40px -18px rgba(0,0,0,.8); transform: translate(var(--x), var(--y)) rotate(var(--r)); animation: l-drop .7s cubic-bezier(.25, 1.25, .45, 1) calc(var(--i) * .3s) backwards; transition: transform .45s cubic-bezier(.6, -.3, .7, 1), opacity .45s; }
-.l-top { overflow: hidden; container-type: inline-size; }
-.l-top img { display: block; width: 100%; height: 100%; }
-.l-top span { position: absolute; left: 8cqw; bottom: 10cqw; font: 700 8.5cqw var(--head); color: var(--char); }
-/* on the way out the stack fans apart */
-.loader.leaving .l-stack > * { transform: translate(calc((var(--i) - 2) * 46%), -40%) rotate(calc((var(--i) - 2) * 16deg)); opacity: 0; }
-.l-info { position: relative; display: grid; justify-items: center; gap: 12px; }
-.l-info p { margin: 0; font: 700 1.2rem var(--head); }
-.l-info b { display: inline-block; min-width: 3.2em; color: var(--lime); font-variant-numeric: tabular-nums; }
-.l-bar { width: 190px; height: 4px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.18); }
-.l-bar i { display: block; height: 100%; background: var(--lime); transform: scaleX(0); transform-origin: left; }
-@keyframes l-fall { to { transform: translateY(calc(100vh + 180px)) rotate(var(--spin)); } }
-@keyframes l-drop { from { transform: translate(var(--x), -75vh) rotate(calc(var(--r) * 5)); opacity: 0; } 25% { opacity: 1; } }
+/* ---------- page loader: card being written while small cards rain down ---------- */
+.loader { --write: .9s .15s cubic-bezier(.45, 0, .25, 1); position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; justify-items: center; overflow: hidden; background: var(--char); transition: opacity .5s ease, visibility 0s .5s; animation: loader-failsafe 0s 8s forwards; }
+.loader.done { opacity: 0; visibility: hidden; }
+
+.ld-rain { position: absolute; inset: 0; pointer-events: none; }
+.ld-rain span { position: absolute; top: -120px; will-change: transform; animation: ld-fall linear infinite; }
+.ld-rain img { display: block; width: 100%; height: auto; border-radius: 6px; will-change: transform; animation: ld-spin linear infinite; }
+.loader.done .ld-rain * { animation-play-state: paused; }
+
+.ld-mid { position: relative; display: grid; justify-items: center; gap: 36px; }
+.ld-card { position: relative; width: min(320px, 68vw); aspect-ratio: 86 / 54; container-type: inline-size; border-radius: 14px; background: var(--white); box-shadow: 0 30px 70px -20px rgba(0,0,0,.85), 0 0 80px 10px rgba(35,31,32,.9); }
+/* the wipe slides in while its content slides the other way, so the print stays still and is uncovered */
+.ld-wipe, .ld-print { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; will-change: transform; }
+.ld-wipe { transform: translateX(-100%); animation: ld-wipe var(--write) forwards; }
+.ld-print { color: var(--char); transform: translateX(100%); animation: ld-hold var(--write) forwards; }
+.ld-print img { display: block; width: 100%; height: 100%; }
+.ld-print span { position: absolute; left: 8cqw; font-family: var(--head); }
+.ld-brand { top: 7cqw; font-size: 6.4cqw; font-weight: 700; }
+.ld-name { bottom: 11cqw; font-size: 7cqw; font-weight: 600; }
+.ld-print .ld-chip { top: 22cqw; width: 14cqw; height: 11cqw; border-radius: 2.2cqw; background: linear-gradient(135deg, #F8E7A1, #C9A548); }
+.ld-run { position: absolute; inset: -14px 0; opacity: 0; will-change: transform; animation: ld-run var(--write); }
+.ld-run span { position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; border-radius: 2px; background: var(--lime); }
+.ld-bar { width: 130px; height: 2px; overflow: hidden; background: rgba(255,255,255,.2); }
+.ld-bar i { display: block; height: 100%; background: var(--orange); transform-origin: left; animation: ld-bar 2.2s cubic-bezier(.45, 0, .25, 1) both; }
+
+@keyframes ld-fall { to { transform: translate3d(var(--drift), calc(100vh + 240px), 0); } }
+@keyframes ld-spin {
+  0% { transform: perspective(500px) rotate(var(--tip)) rotateY(-38deg); }
+  50% { transform: perspective(500px) rotate(calc(var(--tip) + 180deg)) rotateY(38deg); }
+  100% { transform: perspective(500px) rotate(calc(var(--tip) + 360deg)) rotateY(-38deg); }
+}
+@keyframes ld-wipe { to { transform: translateX(0); } }
+@keyframes ld-hold { to { transform: translateX(0); } }
+@keyframes ld-run { 0% { transform: translateX(0); opacity: 1; } 92% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
+@keyframes ld-bar { from { transform: scaleX(0); } }
 @keyframes loader-failsafe { to { visibility: hidden; } }
-@media (prefers-reduced-motion: reduce) { .l-stack > * { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ld-run, .ld-bar i { animation: none; }
+  .ld-wipe, .ld-print { animation: none; transform: none; }
+}
+
+/* the hero cards move on their own layer, so their entrance stays smooth */
+.fan .tilt { will-change: transform, opacity; backface-visibility: hidden; }
 
 /* ---------- slimmer banner under the hero ---------- */
 .ticker { padding-block: 13px; }
