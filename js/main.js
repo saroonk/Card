@@ -66,10 +66,20 @@
   const nav = $("#nav"), burger = $("#burger"), links = $("#navLinks"), bar = $(".mobile-bar");
   const setMenu = (open) => {
     links.classList.toggle("open", open);
+    nav.classList.toggle("menu-open", open);
+    // on phones the menu covers the screen, so hold the page still behind it
+    document.documentElement.classList.toggle("menu-lock", open);
+    open ? lenis?.stop() : lenis?.start();
         burger.setAttribute("aria-expanded", open);
   };
   burger.addEventListener("click", () => setMenu(!links.classList.contains("open")));
   addEventListener("keydown", (e) => e.key === "Escape" && setMenu(false));
+
+  matchMedia("(min-width: 992px)").addEventListener("change", () => setMenu(false));
+
+  // phone quote bar: only after the first screen, and not while the form is on screen
+  let formSeen = false;
+  const paintBar = () => bar.classList.toggle("away", formSeen || scrollY < innerHeight * 0.6);
 
   let lastY = scrollY;
   const onScroll = () => {
@@ -77,12 +87,13 @@
     nav.classList.toggle("compact", y > 200);
     if (Math.abs(y - lastY) > 40) setMenu(false);
     lastY = y;
+    paintBar();
   };
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
   // hide the sticky quote bar while the form is on screen
-  new IntersectionObserver(([e]) => bar.classList.toggle("away", e.isIntersecting), { threshold: 0.15 }).observe($("#contact"));
+  new IntersectionObserver(([e]) => { formSeen = e.isIntersecting; paintBar(); }, { threshold: 0.15 }).observe($("#contact"));
 
   /* ---------- in-page links ---------- */
   $$('a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => {
@@ -91,7 +102,11 @@
     setMenu(false);
     if (!lenis) return;
     e.preventDefault();
-    lenis.scrollTo(target, { duration: 1.4 });
+    // on phones, stop a little early so the floating nav doesn't cover the section title
+    const offset = innerWidth < 992 && target.id !== "story" && target.id !== "top" ? -30 : 0;
+    // the pinned section has to be reached by its scroll position, not by where it sits on screen
+    const dest = target.id === "industries" && pin ? pin.start : target;
+    lenis.scrollTo(dest, { duration: 1.4, offset: dest === target ? offset : 0 });
     history.pushState(null, "", a.getAttribute("href"));
   }));
 
@@ -124,6 +139,33 @@
     });
   });
 
+  /* ---------- industries: arrow buttons (swiping and trackpads work too) ---------- */
+  const view = $("#workView"), prev = $("#workPrev"), next = $("#workNext");
+  let pin = null; // set on large screens, where scrolling the page moves the cards
+  const distance = () => Math.max(0, $("#workTrack").scrollWidth - view.clientWidth);
+  const slide = (dir) => {
+    const tile = $(".tile", view);
+    const gap = parseFloat(getComputedStyle(tile.parentElement).columnGap) || 0;
+    const step = dir * (tile.offsetWidth + gap);
+    if (!pin) return view.scrollBy({ left: step, behavior: reduced ? "auto" : "smooth" });
+    const to = pin.start + Math.min(distance(), Math.max(0, pin.progress * distance() + step));
+    lenis ? lenis.scrollTo(to, { duration: 0.8 }) : scrollTo({ top: to, behavior: "smooth" });
+  };
+  const paintArrows = () => {
+    if (pin) {
+      prev.disabled = pin.progress < 0.005;
+      next.disabled = pin.progress > 0.995;
+      return;
+    }
+    prev.disabled = view.scrollLeft < 4;
+    next.disabled = view.scrollLeft > view.scrollWidth - view.clientWidth - 4;
+  };
+  prev.addEventListener("click", () => slide(-1));
+  next.addEventListener("click", () => slide(1));
+  view.addEventListener("scroll", paintArrows, { passive: true });
+  addEventListener("resize", paintArrows);
+  paintArrows();
+
   // Without GSAP, or with reduced motion, the page stays as a normal static layout.
   if (reduced || !window.gsap || !window.ScrollTrigger) return;
   gsap.registerPlugin(ScrollTrigger);
@@ -137,10 +179,12 @@
   }
 
   /* ---------- hero ---------- */
-  gsap.timeline({ defaults: { ease: "power4.out" } })
+  const intro = gsap.timeline({ paused: !window.pageReady, defaults: { ease: "power4.out" } })
     .from(".hero-title .line > span", { yPercent: 110, duration: 1.1, stagger: 0.12 })
     .from(".hero-fade", { y: 24, autoAlpha: 0, duration: 0.8, stagger: 0.1 }, "-=0.6")
     .from(".fan-card .tilt", { y: 120, autoAlpha: 0, duration: 1.2, stagger: 0.12 }, 0.15);
+
+  addEventListener("page:ready", () => intro.play(), { once: true });
 
   // pointer tilt
   const tilt = (zone, card, max) => {
@@ -198,12 +242,17 @@
   gsap.matchMedia().add("(min-width: 992px) and (min-height: 600px)", () => {
     const work = $("#industries"), track = $("#workTrack");
     work.classList.add("work-pinned");
-    const distance = () => Math.max(0, track.scrollWidth - document.documentElement.clientWidth);
-    gsap.to(track, {
+    view.scrollLeft = 0;
+    const tween = gsap.to(track, {
       x: () => -distance(), ease: "none",
-      scrollTrigger: { trigger: work, start: "top top", end: () => "+=" + distance(), pin: true, scrub: true, invalidateOnRefresh: true }
+      scrollTrigger: {
+        trigger: work, start: "top top", end: () => "+=" + distance(), pin: true, scrub: true, invalidateOnRefresh: true,
+        onUpdate: paintArrows, onRefresh: (self) => { pin = self; paintArrows(); }
+      }
     });
-    return () => work.classList.remove("work-pinned");
+    pin = tween.scrollTrigger;
+    paintArrows();
+    return () => { pin = null; work.classList.remove("work-pinned"); paintArrows(); };
   });
 
   /* ---------- badge reel: cord length shows scroll position; pull it and it springs back ---------- */

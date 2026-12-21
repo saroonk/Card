@@ -13,6 +13,66 @@
   <link href="css/style.css" rel="stylesheet">
 </head>
 <body>
+<div class="loader" id="loader" role="status" aria-label="Loading">
+  <div class="l-rain" id="lRain" aria-hidden="true"></div>
+  <div class="l-stack" aria-hidden="true">
+    <img src="img/card-hotel.svg" alt="" style="--i:0;--x:-9%;--y:6%;--r:-13deg">
+    <img src="img/card-school.svg" alt="" style="--i:1;--x:10%;--y:3%;--r:11deg">
+    <img src="img/card-gym.svg" alt="" style="--i:2;--x:-6%;--y:-1%;--r:-7deg">
+    <img src="img/card-shop.svg" alt="" style="--i:3;--x:5%;--y:-3%;--r:5deg">
+    <div class="l-top" style="--i:4;--x:0%;--y:0%;--r:-1deg"><img src="img/hero-front.svg" alt=""><span data-brand>Cardora</span></div>
+  </div>
+  <div class="l-info">
+    <p><span data-brand>Cardora</span> <b id="lCount">0%</b></p>
+    <div class="l-bar" aria-hidden="true"><i id="lBar"></i></div>
+  </div>
+</div>
+<noscript><style>.loader { display: none; }</style></noscript>
+<script>
+  // Cards rain down while the page loads. Leaves after at least 2.4s, 5s at most.
+  (function () {
+    var box = document.getElementById("loader"), rain = document.getElementById("lRain");
+    var count = document.getElementById("lCount"), bar = document.getElementById("lBar");
+    var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var art = ["card-office", "card-school", "card-hospital", "card-hotel", "card-gym", "card-shop", "card-event", "hero-dark", "hero-lime"];
+    var total = still ? 0 : innerWidth < 600 ? 14 : 26;
+    for (var i = 0; i < total; i++) {
+      var img = new Image(), near = i % 3 === 0;
+      img.src = "img/" + art[i % art.length] + ".svg";
+      img.alt = "";
+      // spread evenly across the width, with varied size, speed and start time
+      img.style.cssText = "left:" + ((i * 37) % 100) + "%;width:" + (innerWidth < 600 ? (near ? 96 : 60) : (near ? 140 : 84)) + "px;opacity:" + (near ? 0.9 : 0.4) +
+        ";animation-duration:" + (near ? 1.9 : 2.7) + "s;animation-delay:-" + ((i * 0.41) % 2.6).toFixed(2) + "s;--spin:" + (i % 2 ? 1 : -1) * (90 + (i * 53) % 200) + "deg";
+      rain.appendChild(img);
+    }
+
+    var start = Date.now(), loaded = false, left = false;
+    var timer = setInterval(function () {
+      var time = (Date.now() - start) / 2400;
+      // holds at 90% until the page has really loaded
+      var value = Math.min(loaded ? 1 : 0.9, time);
+      count.textContent = Math.round(value * 100) + "%";
+      bar.style.transform = "scaleX(" + value + ")";
+      if ((loaded && time >= 1) || time > 2.1) leave();
+    }, 50);
+
+    function leave() {
+      if (left) return;
+      left = true;
+      clearInterval(timer);
+      count.textContent = "100%";
+      bar.style.transform = "none";
+      box.classList.add("leaving");
+      setTimeout(function () {
+        box.classList.add("done");
+        window.pageReady = true;
+        dispatchEvent(new Event("page:ready"));
+        setTimeout(function () { rain.textContent = ""; }, 900);
+      }, still ? 0 : 450);
+    }
+    addEventListener("load", function () { loaded = true; });
+  })();
+</script>
 <div class="reel" id="reel"><span class="reel-disc" aria-hidden="true"></span><div class="reel-pull"><span class="reel-cord" aria-hidden="true"></span><a class="reel-card" href="#contact" draggable="false" aria-label="Get a quote"><span class="r-head" data-brand>Cardora</span><img class="r-photo" src="img/portrait.svg" alt="" draggable="false"><span class="r-lines"></span><span class="r-bars"></span><span class="r-cta">Get a quote</span></a></div></div>
 <a class="skip" href="#main">Skip to content</a>
 
@@ -24,6 +84,10 @@
       <a href="#industries">Industries</a>
       <a href="#products">Products</a>
       <a href="#faq">Questions</a>
+      <div class="menu-extra">
+        <a class="btn-c btn-dark-c" href="#contact">Get a quote</a>
+        <p><a data-call href="tel:+910000000000">Call us</a><a data-email href="mailto:hello@example.com">hello@example.com</a></p>
+      </div>
     </nav>
     <a class="btn-c btn-dark-c nav-cta" href="#contact">Get a quote</a>
     <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
@@ -138,8 +202,14 @@
 
   <section class="work" id="industries" aria-labelledby="work-title">
     <div class="work-pin">
-      <div class="shell"><h2 id="work-title">Made for the way you work</h2></div>
-      <div class="work-view">
+      <div class="shell work-head">
+        <h2 id="work-title">Made for the way you work</h2>
+        <div class="work-nav">
+          <button type="button" id="workPrev" aria-label="Previous industry" aria-controls="workView" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" id="workNext" aria-label="Next industry" aria-controls="workView"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <div class="work-view" id="workView" tabindex="0" role="region" aria-label="Industries, scroll sideways">
         <div class="work-track" id="workTrack">
           <article class="tile t-orange"><div class="shot"><img src="img/card-office.svg" alt="Sample staff ID card" width="860" height="540" loading="lazy"><span class="glare"></span></div><h3>Offices</h3><p>Door access and attendance on one card.</p></article>
           <article class="tile t-lime"><div class="shot"><img src="img/card-school.svg" alt="Sample student ID card" width="860" height="540" loading="lazy"><span class="glare"></span></div><h3>Schools</h3><p>Photo IDs for every class, with lanyards.</p></article>
@@ -257,14 +327,40 @@
 </main>
 
 <footer class="foot">
-  <div class="shell foot-in">
-    <a class="logo" href="#top"><span class="logo-mark" aria-hidden="true"></span><span data-brand>Cardora</span></a>
-    <p>PVC ID cards, smart cards, lanyards and card printers.</p>
-    <p>© 2026 <span data-brand>Cardora</span></p>
+  <div class="shell">
+    <div class="foot-grid">
+      <div class="foot-about">
+        <a class="logo" href="#top"><span class="logo-mark" aria-hidden="true"></span><span data-brand>Cardora</span></a>
+        <p>PVC ID cards, smart cards, lanyards and card printers for offices, schools, hospitals, hotels and events.</p>
+        <a class="btn-c btn-orange" href="#contact">Get a quote</a>
+      </div>
+      <nav aria-label="Products">
+        <h2>Products</h2>
+        <ul><li><a href="#products">PVC ID cards</a></li><li><a href="#products">Smart cards</a></li><li><a href="#products">Card printers</a></li><li><a href="#products">Ribbons and kits</a></li><li><a href="#products">Lanyards and holders</a></li></ul>
+      </nav>
+      <nav aria-label="Explore">
+        <h2>Explore</h2>
+        <ul><li><a href="#story">How it's made</a></li><li><a href="#industries">Industries</a></li><li><a href="#about">Quality checks</a></li><li><a href="#faq">Questions</a></li><li><a href="#contact">Contact</a></li></ul>
+      </nav>
+      <div>
+        <h2>Visit or call</h2>
+        <!-- SAMPLE contact details: replace with the client's real ones -->
+        <address>12 Sample Street, MG Road<br>Kochi, Kerala 682000</address>
+        <ul>
+          <li><a data-call href="tel:+910000000000">+91 00000 00000</a></li>
+          <li><a data-email href="mailto:hello@example.com">hello@example.com</a></li>
+          <li>Monday to Saturday, 9.30 am to 6 pm</li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-base">
+      <p>© 2026 <span data-brand>Cardora</span>. All rights reserved.</p>
+      <ul><li><a href="#top">Instagram</a></li><li><a href="#top">Facebook</a></li><li><a href="#top">LinkedIn</a></li><li><a href="#top">Back to top</a></li></ul>
+    </div>
   </div>
 </footer>
 
-<div class="mobile-bar">
+<div class="mobile-bar away">
   <a class="btn-c btn-orange" href="#contact">Get a quote</a>
   <a class="btn-c btn-dark-c" data-call href="tel:+910000000000">Call</a>
 </div>
