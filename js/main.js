@@ -1,0 +1,287 @@
+(() => {
+  const S = window.SITE;
+  const $ = (s, c = document) => c.querySelector(s);
+  const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+  const waLink = (text) => `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(text)}`;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let lenis = null;
+
+  /* ---------- content from config ---------- */
+  $$("[data-brand]").forEach((el) => (el.textContent = S.brand));
+  document.title = document.title.replace("Cardora", S.brand);
+  $$("[data-email]").forEach((el) => { el.href = `mailto:${S.email}`; el.textContent = S.email; });
+  $$("[data-call]").forEach((el) => (el.href = `tel:${S.phone}`));
+
+  $("#prodGrid").innerHTML = S.products.map((p) => {
+    return `<li class="prod" data-group="${p.group}">
+      <div class="prod-art"><img src="${p.image}" alt="" width="640" height="480" loading="lazy"></div>
+      <h3>${p.name}</h3><p>${p.spec}</p>
+      <a href="${waLink(`Hello, I would like a quote for ${p.name}.`)}" target="_blank" rel="noopener" aria-label="Ask for a quote on ${p.name}">Ask for a quote</a>
+    </li>`;
+  }).join("");
+
+  $("#fProduct").insertAdjacentHTML("afterbegin", S.products.map((p) => `<option>${p.name}</option>`).join(""));
+  $("#fProduct").selectedIndex = 0;
+
+  /* ---------- product filter ---------- */
+  const press = (group, btn) => $$(".chip-btn", group).forEach((b) => b.setAttribute("aria-pressed", b === btn));
+  $$("[data-filter]").forEach((btn) => btn.addEventListener("click", () => {
+    press(btn.parentElement, btn);
+    const f = btn.dataset.filter;
+    $$(".prod").forEach((p) => (p.hidden = f !== "all" && p.dataset.group !== f));
+    window.ScrollTrigger?.refresh();
+  }));
+
+  /* ---------- name + finish preview ---------- */
+  const notes = {
+    gloss: "Bright colour with a mirror-like shine.",
+    matte: "Soft, glare-free surface that hides fingerprints.",
+    frost: "A fine textured surface you can feel.",
+    uv: "A raised gloss on chosen shapes, such as your logo."
+  };
+  $("#nameIn").addEventListener("input", (e) => $$("[data-name]").forEach((n) => (n.textContent = e.target.value.trim() || "Anjali Menon")));
+  $$(".chip-btn[data-finish]").forEach((btn) => btn.addEventListener("click", () => {
+    press(btn.parentElement, btn);
+    $$(".preview").forEach((p) => (p.dataset.finish = btn.dataset.finish));
+    $("#finNote").textContent = notes[btn.dataset.finish];
+  }));
+
+  /* ---------- quote form ---------- */
+  const form = $("#quoteForm");
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fields = $$("[required]", form);
+    fields.forEach((f) => f.classList.toggle("is-invalid", !f.value.trim() || !f.checkValidity()));
+    const bad = fields.find((f) => f.classList.contains("is-invalid"));
+    if (bad) return bad.focus();
+
+    const d = Object.fromEntries(new FormData(form));
+    const lines = [`Hello ${S.brand}, I would like a quote.`, `Product: ${d.product}`, `Quantity: ${d.qty}`,
+      d.date && `Needed by: ${d.date}`, `Name: ${d.name}`, d.org && `Organisation: ${d.org}`, d.note && `Note: ${d.note}`];
+    window.open(waLink(lines.filter(Boolean).join("\n")), "_blank", "noopener");
+  });
+  form.addEventListener("input", (e) => e.target.classList.remove("is-invalid"));
+
+  /* ---------- navbar, menu, mobile bar ---------- */
+  const nav = $("#nav"), burger = $("#burger"), links = $("#navLinks"), bar = $(".mobile-bar");
+  const setMenu = (open) => {
+    links.classList.toggle("open", open);
+        burger.setAttribute("aria-expanded", open);
+  };
+  burger.addEventListener("click", () => setMenu(!links.classList.contains("open")));
+  addEventListener("keydown", (e) => e.key === "Escape" && setMenu(false));
+
+  let lastY = scrollY;
+  const onScroll = () => {
+    const y = scrollY;
+    nav.classList.toggle("compact", y > 200);
+    if (Math.abs(y - lastY) > 40) setMenu(false);
+    lastY = y;
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  // hide the sticky quote bar while the form is on screen
+  new IntersectionObserver(([e]) => bar.classList.toggle("away", e.isIntersecting), { threshold: 0.15 }).observe($("#contact"));
+
+  /* ---------- in-page links ---------- */
+  $$('a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => {
+    const target = $(a.getAttribute("href"));
+    if (!target) return;
+    setMenu(false);
+    if (!lenis) return;
+    e.preventDefault();
+    lenis.scrollTo(target, { duration: 1.4 });
+    history.pushState(null, "", a.getAttribute("href"));
+  }));
+
+  /* ---------- quote card fills in as you type ---------- */
+  const paintTicket = () => {
+    const d = Object.fromEntries(new FormData(form));
+    $("#tProduct").textContent = d.product;
+    $("#tQty").textContent = d.qty || "Not set";
+    $("#tDate").textContent = d.date ? d.date.split("-").reverse().join("/") : "Any date";
+    $("#tName").textContent = d.name.trim() || "Your name";
+  };
+  form.addEventListener("input", paintTicket);
+  paintTicket();
+  $("[data-wa]").href = waLink(`Hello ${S.brand}, I have a question about cards.`);
+
+  /* ---------- hero cards: choose which one is on top ---------- */
+  const fan = $$(".fan-card");
+  const bringFront = (card) => {
+    const pos = +card.dataset.pos;
+    if (!pos) return;
+    fan.forEach((c) => { if (+c.dataset.pos < pos) c.dataset.pos = +c.dataset.pos + 1; });
+    card.dataset.pos = 0;
+    // lift the chosen card clear of the stack while it changes place
+    if (window.gsap && !reduced) gsap.fromTo($(".tilt", card), { y: 0 }, { y: -46, duration: 0.25, ease: "power2.out", yoyo: true, repeat: 1, overwrite: "auto" });
+  };
+  fan.forEach((card) => {
+    card.addEventListener("click", () => bringFront(card));
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bringFront(card); }
+    });
+  });
+
+  // Without GSAP, or with reduced motion, the page stays as a normal static layout.
+  if (reduced || !window.gsap || !window.ScrollTrigger) return;
+  gsap.registerPlugin(ScrollTrigger);
+
+  /* ---------- smooth scroll ---------- */
+  if (window.Lenis) {
+    lenis = new Lenis({ lerp: 0.12 });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+
+  /* ---------- hero ---------- */
+  gsap.timeline({ defaults: { ease: "power4.out" } })
+    .from(".hero-title .line > span", { yPercent: 110, duration: 1.1, stagger: 0.12 })
+    .from(".hero-fade", { y: 24, autoAlpha: 0, duration: 0.8, stagger: 0.1 }, "-=0.6")
+    .from(".fan-card .tilt", { y: 120, autoAlpha: 0, duration: 1.2, stagger: 0.12 }, 0.15);
+
+  // pointer tilt
+  const tilt = (zone, card, max) => {
+    gsap.set(card, { transformPerspective: 1200 });
+    const rx = gsap.quickTo(card, "rotationX", { duration: 0.6, ease: "power3" });
+    const ry = gsap.quickTo(card, "rotationY", { duration: 0.6, ease: "power3" });
+    const shine = $(".shine", card);
+    zone.addEventListener("pointermove", (e) => {
+      const r = zone.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      rx(-y * max); ry(x * max);
+      shine?.style.setProperty("--shine", `${x * 110}%`);
+    });
+    zone.addEventListener("pointerleave", () => { rx(0); ry(0); shine?.style.setProperty("--shine", "-38%"); });
+  };
+  $$(".fan-card").forEach((card) => tilt(card, $(".tilt", card), 22));
+
+  /* ---------- ticker: faster while scrolling ---------- */
+  const loop = gsap.to("#ticker", { xPercent: -50, duration: 30, ease: "none", repeat: -1 });
+  ScrollTrigger.create({
+    onUpdate: (self) => {
+      const boost = 1 + Math.min(Math.abs(self.getVelocity()) / 400, 5);
+      gsap.fromTo(loop, { timeScale: boost }, { timeScale: 1, duration: 0.8, overwrite: true });
+    }
+  });
+
+  /* ---------- card story: CSS sticky holds it, each step plays on its own ---------- */
+  const story = $("#story"), steps = $$(".step"), rail = $$(".rail button"), shine = $(".rig .shine");
+  story.classList.add("story-live");
+  let current = 0;
+  const show = (i) => {
+    if (i === current) return;
+    current = i;
+    story.dataset.step = i;
+    steps.forEach((el, n) => el.classList.toggle("active", n === i));
+    rail.forEach((el, n) => (n === i ? el.setAttribute("aria-current", "step") : el.removeAttribute("aria-current")));
+  };
+  const drift = gsap.quickSetter("#drift", "rotationY", "deg");
+  const storyST = ScrollTrigger.create({
+    trigger: story, start: "top top", end: "bottom bottom",
+    onUpdate: (self) => {
+      show(Math.min(steps.length - 1, Math.floor(self.progress * steps.length)));
+      // small movement on every scroll, so the card always responds
+      const local = (self.progress * steps.length) % 1;
+      drift((local - 0.5) * 14);
+      shine.style.setProperty("--shine", `${(local - 0.5) * 120}%`);
+    }
+  });
+  rail.forEach((btn, i) => btn.addEventListener("click", () => {
+    const y = storyST.start + ((i + 0.5) / steps.length) * (storyST.end - storyST.start);
+    lenis ? lenis.scrollTo(y) : scrollTo(0, y);
+  }));
+
+  /* ---------- horizontal industries (large screens) ---------- */
+  gsap.matchMedia().add("(min-width: 992px) and (min-height: 600px)", () => {
+    const work = $("#industries"), track = $("#workTrack");
+    work.classList.add("work-pinned");
+    const distance = () => Math.max(0, track.scrollWidth - document.documentElement.clientWidth);
+    gsap.to(track, {
+      x: () => -distance(), ease: "none",
+      scrollTrigger: { trigger: work, start: "top top", end: () => "+=" + distance(), pin: true, scrub: true, invalidateOnRefresh: true }
+    });
+    return () => work.classList.remove("work-pinned");
+  });
+
+  /* ---------- badge reel: cord length shows scroll position; pull it and it springs back ---------- */
+  const reel = $("#reel"), cord = $(".reel-cord"), pull = $(".reel-pull"), reelCard = $(".reel-card");
+  reel.classList.add("on");
+  const state = { progress: 0, tug: 0 };
+  const drawCord = () => (cord.style.height = `${40 + state.progress * Math.max(0, innerHeight - 290) + state.tug}px`);
+  const swingTo = gsap.quickTo(pull, "rotation", { duration: 0.35, ease: "power2" });
+  const rest = gsap.delayedCall(0.15, () => gsap.to(pull, { rotation: 0, duration: 1.8, ease: "elastic.out(1, 0.3)", overwrite: true })).pause();
+  ScrollTrigger.create({
+    start: 0, end: "max",
+    onRefresh: (self) => { state.progress = self.progress; drawCord(); },
+    onUpdate: (self) => {
+      state.progress = self.progress;
+      drawCord();
+      swingTo(gsap.utils.clamp(-9, 9, self.getVelocity() / 220));
+      rest.restart(true);
+    }
+  });
+
+  let from = null, dragged = false;
+  reelCard.addEventListener("pointerdown", (e) => {
+    from = e.clientY; dragged = false;
+    reelCard.setPointerCapture(e.pointerId);
+    gsap.killTweensOf(state);
+  });
+  reelCard.addEventListener("pointermove", (e) => {
+    if (from === null) return;
+    state.tug = gsap.utils.clamp(0, 140, e.clientY - from);
+    if (state.tug > 6) dragged = true;
+    drawCord();
+  });
+  const letGo = () => {
+    if (from === null) return;
+    from = null;
+    gsap.to(state, { tug: 0, duration: 1.1, ease: "elastic.out(1, 0.35)", onUpdate: drawCord });
+  };
+  reelCard.addEventListener("pointerup", letGo);
+  reelCard.addEventListener("pointercancel", letGo);
+  // a pull is not a click
+  reel.addEventListener("click", (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
+
+  /* ---------- industry cards: tilt towards the pointer ---------- */
+  $$(".tile").forEach((tile) => {
+    const shot = $(".shot", tile);
+    gsap.set(shot, { transformPerspective: 900, rotation: -3 });
+    const rx = gsap.quickTo(shot, "rotationX", { duration: 0.4 });
+    const ry = gsap.quickTo(shot, "rotationY", { duration: 0.4 });
+    tile.addEventListener("pointermove", (e) => {
+      const r = tile.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      rx((0.5 - y) * 18); ry((x - 0.5) * 18);
+      shot.style.setProperty("--gx", `${x * 100}%`);
+      shot.style.setProperty("--gy", `${y * 100}%`);
+    });
+    tile.addEventListener("pointerleave", () => { rx(0); ry(0); });
+  });
+
+  /* ---------- counters + checklist ---------- */
+  $$("[data-count]").forEach((el) => {
+    const n = { v: 0 };
+    gsap.to(n, {
+      v: +el.dataset.count, duration: 1.8, ease: "power2.out",
+      scrollTrigger: { trigger: el, start: "top 88%", once: true },
+      onStart: () => (el.textContent = "0" + el.dataset.suffix),
+      onUpdate: () => (el.textContent = Math.round(n.v) + el.dataset.suffix)
+    });
+  });
+
+  const checks = $("#checks");
+  checks.classList.add("waiting");
+  ScrollTrigger.create({
+    trigger: checks, start: "top 75%", once: true,
+    onEnter: () => $$("li", checks).forEach((li, i) => setTimeout(() => li.classList.add("done"), i * 250))
+  });
+
+  document.fonts?.ready.then(() => ScrollTrigger.refresh());
+  addEventListener("load", () => ScrollTrigger.refresh());
+  document.addEventListener("shown.bs.collapse", () => ScrollTrigger.refresh());
+  document.addEventListener("hidden.bs.collapse", () => ScrollTrigger.refresh());
+})();
