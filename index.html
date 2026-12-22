@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cardora | PVC ID cards, smart cards and card printers</title>
   <meta name="description" content="PVC ID cards, smart cards, lanyards and card printers. Printed, encoded and delivered.">
-  <meta name="theme-color" content="#F26B35">
+  <meta name="theme-color" content="#FF4F4F">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
@@ -14,59 +14,32 @@
 </head>
 <body>
 <div class="loader" id="loader" role="status" aria-label="Loading">
-  <div class="ld-rain" id="ldRain" aria-hidden="true"></div>
   <div class="ld-mid" aria-hidden="true">
-    <div class="ld-card">
-      <div class="ld-wipe">
-        <div class="ld-print">
-          <img src="img/hero-front.svg" alt="">
-          <span class="ld-brand" data-brand>Cardora</span>
-          <span class="ld-chip"></span>
-          <span class="ld-name">Anjali Menon</span>
-        </div>
-      </div>
-      <div class="ld-run"><span></span></div>
+    <div class="ld-stack">
+      <div class="ld-c" style="--i:0"><div class="ld-f ld-ink"><b data-brand>Cardora</b><svg class="ld-nfc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9a5 5 0 0 1 0 6"/><path d="M9.5 6.5a9.5 9.5 0 0 1 0 11"/><path d="M14 4a14 14 0 0 1 0 16"/></svg><span class="ld-chip"></span><small>Access card</small></div></div>
+      <div class="ld-c" style="--i:1"><div class="ld-f ld-pearl"><b data-brand>Cardora</b><svg class="ld-nfc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9a5 5 0 0 1 0 6"/><path d="M9.5 6.5a9.5 9.5 0 0 1 0 11"/><path d="M14 4a14 14 0 0 1 0 16"/></svg><span class="ld-chip"></span><small>Member card</small></div></div>
+      <div class="ld-c" style="--i:2"><div class="ld-f ld-aqua"><b data-brand>Cardora</b><svg class="ld-nfc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9a5 5 0 0 1 0 6"/><path d="M9.5 6.5a9.5 9.5 0 0 1 0 11"/><path d="M14 4a14 14 0 0 1 0 16"/></svg><span class="ld-chip"></span><small>Gift card</small></div></div>
+      <div class="ld-c" style="--i:3"><div class="ld-f ld-coral"><b data-brand>Cardora</b><svg class="ld-nfc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9a5 5 0 0 1 0 6"/><path d="M9.5 6.5a9.5 9.5 0 0 1 0 11"/><path d="M14 4a14 14 0 0 1 0 16"/></svg><span class="ld-chip"></span><small>Smart card</small></div></div>
     </div>
-    <div class="ld-bar"><i></i></div>
+    <div class="ld-foot"><span class="ld-word" data-brand>Cardora</span><span class="ld-bar"><i></i></span></div>
   </div>
 </div>
 <noscript><style>.loader { display: none; }</style></noscript>
 <script>
-  // Small cards fall behind while the card is written. Leaves after at least 2.3s, 5s at most.
+  // Four cards drop into a stack, then turn to face the visitor. Leaves after at least 2.7s, 5s at most.
   (function () {
-    var box = document.getElementById("loader"), rain = document.getElementById("ldRain");
-    var art = ["card-office", "card-hotel", "card-school", "card-gym", "card-hospital", "card-shop", "card-event", "hero-dark", "hero-lime"];
-    var phone = innerWidth < 700;
-    var total = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : phone ? 16 : 34;
-    var columns = phone ? 5 : 11;
-    for (var i = 0; i < total; i++) {
-      var drop = document.createElement("span"), img = new Image();
-      var near = Math.random() < 0.35, time = near ? 2.2 + Math.random() : 3 + Math.random() * 1.6;
-      img.src = "img/" + art[i % art.length] + ".svg";
-      img.alt = "";
-      // one column each in turn, nudged randomly, so the rain is random without clumping
-      drop.style.cssText = "left:" + (((i % columns) + Math.random() * 0.7) * (100 / columns)).toFixed(1) + "%;width:" +
-        Math.round((near ? 96 : 60) * (phone ? 0.8 : 1) + Math.random() * 14) + "px;opacity:" + (near ? 0.95 : 0.45) +
-        ";animation-duration:" + time.toFixed(2) + "s;animation-delay:-" + (Math.random() * time).toFixed(2) + "s;--drift:" + Math.round(Math.random() * 90 - 45) + "px";
-      img.style.cssText = "animation-duration:" + (1.6 + Math.random() * 2).toFixed(2) + "s;animation-direction:" + (i % 2 ? "normal" : "reverse") +
-        ";--tip:" + Math.round(Math.random() * 60 - 30) + "deg";
-      drop.appendChild(img);
-      rain.appendChild(drop);
-    }
-
-    var start = Date.now(), left = false;
+    var box = document.getElementById("loader"), start = Date.now(), left = false;
     function leave() {
       if (left) return;
       left = true;
       setTimeout(function () {
         box.classList.add("done");
-        // let the fade get going before the hero starts moving
+        // let the screen start lifting before the hero moves
         setTimeout(function () {
           window.pageReady = true;
           dispatchEvent(new Event("page:ready"));
-        }, 220);
-        setTimeout(function () { rain.textContent = ""; }, 700);
-      }, Math.max(0, 2300 - (Date.now() - start)));
+        }, 320);
+      }, Math.max(0, 2700 - (Date.now() - start)));
     }
     addEventListener("load", leave);
     setTimeout(leave, 5000);
