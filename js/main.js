@@ -261,7 +261,7 @@
   const reel = $("#reel"), cord = $(".reel-cord"), pull = $(".reel-pull"), reelCard = $(".reel-card");
   reel.classList.add("on");
   const state = { progress: 0, tug: 0 };
-  const drawCord = () => (cord.style.height = `${40 + state.progress * Math.max(0, innerHeight - 290) + state.tug}px`);
+  const drawCord = () => (cord.style.height = `${Math.max(40, 40 + state.progress * Math.max(0, innerHeight - 290) + state.tug)}px`);
   const swingTo = gsap.quickTo(pull, "rotation", { duration: 0.35, ease: "power2" });
   const rest = gsap.delayedCall(0.15, () => gsap.to(pull, { rotation: 0, duration: 1.8, ease: "elastic.out(1, 0.3)", overwrite: true })).pause();
   ScrollTrigger.create({
@@ -270,27 +270,37 @@
     onUpdate: (self) => {
       state.progress = self.progress;
       drawCord();
+      if (grab) return;
       swingTo(gsap.utils.clamp(-9, 9, self.getVelocity() / 220));
       rest.restart(true);
     }
   });
 
-  let from = null, dragged = false;
+  // drag in any direction: the cord points at the pointer and stretches to reach it, then springs back
+  const disc = $(".reel-disc");
+  let grab = null, dragged = false;
+  const anchor = () => { const r = disc.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 6 }; };
+  const baseLen = () => 40 + state.progress * Math.max(0, innerHeight - 290);
   reelCard.addEventListener("pointerdown", (e) => {
-    from = e.clientY; dragged = false;
+    const a = anchor();
+    grab = { x: e.clientX, y: e.clientY, offset: Math.hypot(e.clientX - a.x, e.clientY - a.y) - cord.offsetHeight };
+    dragged = false;
     reelCard.setPointerCapture(e.pointerId);
-    gsap.killTweensOf(state);
+    gsap.killTweensOf(state); gsap.killTweensOf(pull); rest.pause();
   });
   reelCard.addEventListener("pointermove", (e) => {
-    if (from === null) return;
-    state.tug = gsap.utils.clamp(0, 140, e.clientY - from);
-    if (state.tug > 6) dragged = true;
+    if (!grab) return;
+    if (Math.hypot(e.clientX - grab.x, e.clientY - grab.y) > 6) dragged = true;
+    const a = anchor(), dx = e.clientX - a.x, dy = e.clientY - a.y;
+    state.tug = Math.max(40, Math.hypot(dx, dy) - grab.offset) - baseLen();
+    gsap.set(pull, { rotation: Math.atan2(-dx, dy) * 180 / Math.PI });
     drawCord();
   });
   const letGo = () => {
-    if (from === null) return;
-    from = null;
-    gsap.to(state, { tug: 0, duration: 1.1, ease: "elastic.out(1, 0.35)", onUpdate: drawCord });
+    if (!grab) return;
+    grab = null;
+    gsap.to(state, { tug: 0, duration: 1.3, ease: "elastic.out(1, 0.35)", onUpdate: drawCord });
+    gsap.to(pull, { rotation: 0, duration: 1.6, ease: "elastic.out(1, 0.3)" });
   };
   reelCard.addEventListener("pointerup", letGo);
   reelCard.addEventListener("pointercancel", letGo);
