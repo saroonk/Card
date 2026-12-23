@@ -23,6 +23,49 @@
   $("#fProduct").insertAdjacentHTML("afterbegin", S.products.map((p) => `<option>${p.name}</option>`).join(""));
   $("#fProduct").selectedIndex = 0;
 
+  // styled product list: the real <select> stays (hidden) so the form and preview keep working
+  (() => {
+    const sel = $("#fProduct"), wrap = document.createElement("div");
+    wrap.className = "pick";
+    wrap.innerHTML = `<button type="button" class="pick-btn field" aria-haspopup="listbox" aria-expanded="false"><span></span></button><ul class="pick-list" role="listbox" tabindex="-1"></ul>`;
+    sel.after(wrap);
+    sel.classList.add("pick-native");
+    sel.tabIndex = -1;
+    const btn = wrap.firstChild, list = wrap.lastChild, label = btn.firstChild;
+    list.innerHTML = [...sel.options].map((o, i) => `<li role="option" data-i="${i}">${o.text}</li>`).join("");
+    const items = [...list.children];
+    let hot = 0;
+    const mark = () => items.forEach((li, i) => { li.setAttribute("aria-selected", i === sel.selectedIndex); li.classList.toggle("hot", i === hot); });
+    const show = () => { label.textContent = sel.options[sel.selectedIndex].text; mark(); };
+    const open = (on) => {
+      wrap.classList.toggle("open", on);
+      btn.setAttribute("aria-expanded", on);
+      if (on) { hot = sel.selectedIndex; mark(); items[hot].scrollIntoView({ block: "nearest" }); }
+    };
+    const choose = (i) => {
+      sel.selectedIndex = i;
+      sel.dispatchEvent(new Event("input", { bubbles: true }));
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      show(); open(false); btn.focus();
+    };
+    btn.addEventListener("click", () => open(!wrap.classList.contains("open")));
+    list.addEventListener("click", (e) => { const li = e.target.closest("li"); if (li) choose(+li.dataset.i); });
+    list.addEventListener("pointermove", (e) => { const li = e.target.closest("li"); if (li) { hot = +li.dataset.i; mark(); } });
+    btn.addEventListener("keydown", (e) => {
+      const isOpen = wrap.classList.contains("open");
+      if (e.key === "Escape") { open(false); return; }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!isOpen) { open(true); return; }
+        hot = Math.max(0, Math.min(items.length - 1, hot + (e.key === "ArrowDown" ? 1 : -1)));
+        mark(); items[hot].scrollIntoView({ block: "nearest" });
+      } else if ((e.key === "Enter" || e.key === " ") && isOpen) { e.preventDefault(); choose(hot); }
+    });
+    document.addEventListener("pointerdown", (e) => { if (!wrap.contains(e.target)) open(false); });
+    sel.form && sel.form.addEventListener("reset", () => setTimeout(show));
+    show();
+  })();
+
   /* ---------- product filter ---------- */
   const press = (group, btn) => $$(".chip-btn", group).forEach((b) => b.setAttribute("aria-pressed", b === btn));
   $$("[data-filter]").forEach((btn) => btn.addEventListener("click", () => {
